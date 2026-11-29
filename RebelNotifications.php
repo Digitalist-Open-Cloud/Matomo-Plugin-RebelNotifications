@@ -25,6 +25,7 @@ use Piwik\Common;
 use Piwik\Db;
 use Piwik\DbHelper;
 use Piwik\Notification;
+use Piwik\Piwik;
 
 class RebelNotifications extends \Piwik\Plugin
 {
@@ -40,23 +41,36 @@ class RebelNotifications extends \Piwik\Plugin
     }
 
     /**
-     * Shows the enabled notifications to the user who logs in.
+     * Shows the user who logs in the enabled notifications that are for them now.
+     *
+     * @param string $login
      */
-    public function getNotifications()
+    public function getNotifications($login = '')
     {
+        $login = (string) ($login ?: Piwik::getCurrentUserLogin());
         $rows = Db::fetchAll('SELECT * FROM `' . Common::prefixTable(self::TABLE) . '` WHERE `enabled` = 1');
         foreach ($rows as $row) {
-            $raw = (bool) $row['raw'];
-            // Cleaned here as well: a message stored before it was cleaned on saving is shown as HTML.
-            $notification = new Notification($raw ? Message::clean((string) $row['message']) : (string) $row['message']);
-            $notification->title = $row['title'];
-            $notification->context = $row['context'];
-            $notification->priority = (int) $row['priority'];
-            $notification->raw = $raw;
-            $notification->type = $row['type'];
-
-            Notification\Manager::notify('RebelNotifications_' . $row['id'], $notification);
+            if (Audience::includes($row, $login)) {
+                Notification\Manager::notify('RebelNotifications_' . $row['id'], self::notification($row));
+            }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    public static function notification(array $row): Notification
+    {
+        $raw = (bool) $row['raw'];
+        // Cleaned here as well: a message stored before it was cleaned on saving is shown as HTML.
+        $notification = new Notification($raw ? Message::clean((string) $row['message']) : (string) $row['message']);
+        $notification->title = $row['title'];
+        $notification->context = $row['context'];
+        $notification->priority = (int) $row['priority'];
+        $notification->raw = $raw;
+        $notification->type = $row['type'];
+
+        return $notification;
     }
 
     public function getStylesheetFiles(&$stylesheets)
@@ -83,6 +97,11 @@ class RebelNotifications extends \Piwik\Plugin
             `type` varchar(128) NOT NULL,
             `raw` int NOT NULL,
             `flags` varchar(255),
+            `sites` text,
+            `role` varchar(20) NOT NULL DEFAULT '',
+            `logins` text,
+            `starts` datetime NULL,
+            `ends` datetime NULL,
             `timestamp` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`)");
     }

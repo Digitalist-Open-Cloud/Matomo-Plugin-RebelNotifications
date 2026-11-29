@@ -59,6 +59,11 @@ class API extends \Piwik\Plugin\API
     private const MAX_MESSAGE_BYTES = 60000;
 
     /**
+     * @param string $sites the IDs of the websites whose users are shown it, with commas between. All when empty.
+     * @param string $role the least role a user has: view, write, admin or superuser. Any when empty.
+     * @param string $logins the users who are shown it, with commas between. All when empty.
+     * @param string $starts from when it is shown, in UTC: 2026-01-31 or 2026-01-31 08:00. At once when empty.
+     * @param string $ends until when it is shown, in UTC. For ever when empty.
      * @unsanitized
      */
     public function insertNotification(
@@ -68,14 +73,22 @@ class API extends \Piwik\Plugin\API
         string $context,
         string $priority,
         string $type,
-        int $raw
+        int $raw,
+        string $sites = '',
+        string $role = '',
+        string $logins = '',
+        string $starts = '',
+        string $ends = ''
     ): void {
         Piwik::checkUserHasSuperUserAccess();
-        $values = $this->check($enabled, $title, $message, $context, $priority, $type, $raw);
+        $values = array_merge(
+            $this->check($enabled, $title, $message, $context, $priority, $type, $raw),
+            Audience::check($sites, $role, $logins, $starts, $ends)
+        );
 
         Db::query(
             'INSERT INTO `' . Common::prefixTable('rebel_notifications') . '`
-            (enabled, title, message, context, priority, type, raw) VALUES (?,?,?,?,?,?,?)',
+            (enabled, title, message, context, priority, type, raw, sites, role, logins, starts, ends) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
             $values
         );
 
@@ -105,6 +118,11 @@ class API extends \Piwik\Plugin\API
     }
 
     /**
+     * @param string $sites the IDs of the websites whose users are shown it, with commas between. All when empty.
+     * @param string $role the least role a user has: view, write, admin or superuser. Any when empty.
+     * @param string $logins the users who are shown it, with commas between. All when empty.
+     * @param string $starts from when it is shown, in UTC: 2026-01-31 or 2026-01-31 08:00. At once when empty.
+     * @param string $ends until when it is shown, in UTC. For ever when empty.
      * @unsanitized
      */
     public function updateNotification(
@@ -115,14 +133,23 @@ class API extends \Piwik\Plugin\API
         string $context,
         string $priority,
         string $type,
-        int $raw
+        int $raw,
+        string $sites = '',
+        string $role = '',
+        string $logins = '',
+        string $starts = '',
+        string $ends = ''
     ): void {
         Piwik::checkUserHasSuperUserAccess();
-        $values = $this->check($enabled, $title, $message, $context, $priority, $type, $raw);
+        $values = array_merge(
+            $this->check($enabled, $title, $message, $context, $priority, $type, $raw),
+            Audience::check($sites, $role, $logins, $starts, $ends)
+        );
 
         Db::query(
             'UPDATE `' . Common::prefixTable('rebel_notifications') . '`
-                SET enabled = ?, title = ?, message = ?, context = ?, priority = ?, type = ?, raw = ?
+                SET enabled = ?, title = ?, message = ?, context = ?, priority = ?, type = ?, raw = ?,
+                    sites = ?, role = ?, logins = ?, starts = ?, ends = ?
               WHERE id = ?',
             array_merge($values, [$id])
         );

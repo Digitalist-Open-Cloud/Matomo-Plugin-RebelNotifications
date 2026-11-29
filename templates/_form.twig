@@ -1,0 +1,114 @@
+<form method="POST" action="{{ linkTo({"module": "RebelNotifications", "action": action}) }}" class="rebelNotificationForm">
+    <input type="hidden" name="nonce" value="{{ nonce }}">
+    {% if notification.id is defined %}<input type="hidden" name="id" value="{{ notification.id }}">{% endif %}
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Title'|translate }}
+            <input type="text" name="title" value="{{ notification.title|default('') }}" maxlength="255" required>
+        </label>
+    </div>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Message'|translate }}
+            <textarea name="message" class="materialize-textarea" required>{{ notification.message|default('') }}</textarea>
+        </label>
+    </div>
+    <div class="checkbox row">
+        <label for="raw">
+            <input type="checkbox" id="raw" name="raw" value="1" {% if notification.raw|default(0) %}checked{% endif %}>
+            <span>{{ 'RebelNotifications_RawHTML'|translate }}</span>
+        </label>
+    </div>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Context'|translate }}
+            <select name="context" class="browser-default">
+                {% for value, label in contexts %}
+                    <option value="{{ value }}" {% if notification.context|default('info') == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Type'|translate }}
+            <select name="type" class="browser-default">
+                {% for value, label in types %}
+                    <option value="{{ value }}" {% if notification.type|default('persistent') == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Priority'|translate }}
+            <select name="priority" class="browser-default">
+                {% for value, label in priorities %}
+                    <option value="{{ value }}" {% if notification.priority|default('25') == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <p class="rebelNotificationHelp">{{ 'RebelNotifications_PriorityHelp'|translate }}</p>
+    </div>
+
+    <h3>{{ 'RebelNotifications_Audience'|translate }}</h3>
+    <p class="rebelNotificationHelp">{{ 'RebelNotifications_AudienceHelp'|translate }}</p>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Role'|translate }}
+            <select name="role" class="browser-default">
+                <option value="">{{ 'RebelNotifications_RoleAny'|translate }}</option>
+                {% for value, label in roles %}
+                    <option value="{{ value }}" {% if notification.role|default('') == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Sites'|translate }}
+            <select name="sites[]" multiple size="{{ min(8, max(3, sites|length)) }}" class="browser-default rebelNotificationSites">
+                {% for idSite, name in sites %}
+                    <option value="{{ idSite }}" {% if idSite in selectedSites %}selected{% endif %}>{{ name|rawSafeDecoded }} ({{ idSite }})</option>
+                {% endfor %}
+            </select>
+        </label>
+        <p class="rebelNotificationHelp">{{ 'RebelNotifications_SitesHelp'|translate }}</p>
+    </div>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Users'|translate }}
+            <input type="text" name="logins" value="{{ notification.logins|default('') }}">
+        </label>
+        <p class="rebelNotificationHelp">{{ 'RebelNotifications_UsersHelp'|translate }}</p>
+    </div>
+
+    <h3>{{ 'RebelNotifications_Period'|translate }}</h3>
+    <p class="rebelNotificationHelp">{{ 'RebelNotifications_PeriodHelp'|translate }}</p>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Starts'|translate }}
+            <input type="datetime-local" name="starts" value="{{ notification.starts|default('')|slice(0, 16)|replace({' ': 'T'}) }}">
+        </label>
+    </div>
+    <div class="row">
+        <label>
+            {{ 'RebelNotifications_Ends'|translate }}
+            <input type="datetime-local" name="ends" value="{{ notification.ends|default('')|slice(0, 16)|replace({' ': 'T'}) }}">
+        </label>
+    </div>
+    <div class="checkbox row">
+        <label for="enabled">
+            <input type="checkbox" id="enabled" name="enabled" value="1" {% if notification.enabled|default(0) %}checked{% endif %}>
+            <span>{{ 'RebelNotifications_Enabled'|translate }}</span>
+        </label>
+    </div>
+    <div class="row">
+        <button type="submit" class="btn">{{ submit }}</button>
+        <button type="submit" class="btn btn-flat" formaction="{{ linkTo({"module": "RebelNotifications", "action": "previewNotification"}) }}">{{ 'RebelNotifications_Preview'|translate }}</button>
+        {% if notification.id is defined %}
+            <a href="{{ linkTo({"module": "RebelNotifications", "action": "index"}) }}" class="btn btn-flat">{{ 'RebelNotifications_Cancel'|translate }}</a>
+        {% endif %}
+    </div>
+    <p class="rebelNotificationHelp">{{ 'RebelNotifications_PreviewHelp'|translate }}</p>
+</form>
