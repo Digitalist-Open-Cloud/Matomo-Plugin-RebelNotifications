@@ -18,9 +18,16 @@
         "javascript",
         "php",
         "twig"
-      ],
-    "words": ["highlightjs", "techdocs"],
+    ],
+    "words": [
+        "highlightjs",
+        "techdocs"
+    ],
     "ignoreWords": [],
     "language": "en,en-GB,sv,fr-fr",
-    "useGitignore": true
+    "useGitignore": true,
+    "import": [
+        "@cspell/dict-fr-fr/cspell-ext.json",
+        "@cspell/dict-sv/cspell-ext.json"
+    ]
 }
