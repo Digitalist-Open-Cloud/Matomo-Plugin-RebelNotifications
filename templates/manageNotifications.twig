@@ -2,8 +2,8 @@
 {% block content %}
     {% if notificationList|length >= 1 %}
     <div id="messages" class="alert">
-       {% for notification in notificationList %}
-            <p>{{notification}}</p>
+       {% for line in notificationList %}
+            <p>{{ line }}</p>
         {% endfor %}
     </div>
     {% endif %}
@@ -11,43 +11,45 @@
         <div class="card-content">
             <h2>{{ 'RebelNotifications_ManageNotifications'|translate }}</h2>
             <h3>{{ 'RebelNotifications_ExistingNotifications'|translate }}</h3>
-            <table class="dataTable table table-striped">
+            <table class="dataTable table table-striped rebelNotificationList">
                 <thead>
                     <tr>
                         <th>{{ 'RebelNotifications_Enabled'|translate }}</th>
-                        <th>{{ 'RebelNotifications_Title'|translate }}</th>
-                        <th>{{ 'RebelNotifications_Message'|translate }}</th>
-                        <th>{{ 'RebelNotifications_Context'|translate }}</th>
-                        <th>{{ 'RebelNotifications_Priority'|translate }}</th>
+                        <th>{{ 'RebelNotifications_Notification'|translate }}</th>
                         <th>{{ 'RebelNotifications_Type'|translate }}</th>
-                        <th>{{ 'RebelNotifications_Raw'|translate }}</th>
+                        <th>{{ 'RebelNotifications_Priority'|translate }}</th>
+                        <th>{{ 'RebelNotifications_Audience'|translate }}</th>
                         <th>{{ 'RebelNotifications_Edit'|translate }}</th>
                         <th>{{ 'RebelNotifications_Delete'|translate }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for notification in messages %}
+                    {% for row in messages %}
                         <tr>
-                            <td>{% if notification.enabled == "1" %}
+                            <td>{% if row.enabled == "1" %}
                                 <span class="icon-show" title="{{ 'RebelNotifications_Enabled'|translate }}"></span>
-                            {% elseif notification.enabled == "0" %}
+                            {% else %}
                                 <span class="icon-hide" title="{{ 'RebelNotifications_Disabled'|translate }}"></span>
                             {% endif %}
                            </td>
-                            <td>{{ notification.title }}</td>
-                            <td>{% if notification.raw %}{{ notification.message|raw }}{% else %}{{ notification.message }}{% endif %}</td>
-                            <td>{{ notification.context }}</td>
-                            <td>{{ notification.priority }}</td>
-                            <td>{{ notification.type }}</td>
-                            <td>{{ notification.raw }}</td>
                             <td>
-                                <a href="{{ linkTo({'module':'RebelNotifications','action':'editNotification', 'id': notification.id}) }}" title="{{ 'RebelNotifications_EditNotification'|translate }}">
+                                <div class="notification system notification-{{ row.context }}">
+                                    <strong>{{ row.title }}</strong>
+                                    {% if row.raw %}{{ row.message|raw }}{% else %}{{ row.message }}{% endif %}
+                                </div>
+                            </td>
+                            <td>{{ types[row.type]|default(row.type) }}</td>
+                            <td>{{ priorities[row.priority]|default(row.priority) }}</td>
+                            <td>{{ row.audience }}</td>
+                            <td>
+                                <a href="{{ linkTo({'module':'RebelNotifications','action':'editNotification', 'id': row.id}) }}" title="{{ 'RebelNotifications_EditNotification'|translate }}">
                                     <span class="icon-edit"></span>
                                 </a>
                             </td>
                             <td>
-                                <form method="POST" action="{{ linkTo({'module':'RebelNotifications','action':'deleteNotification'}) }}" style="display:inline;">
-                                    <input type="hidden" name="id" value="{{ notification.id }}">
+                                <form method="POST" action="{{ linkTo({'module':'RebelNotifications','action':'deleteNotification'}) }}" style="display:inline;"
+                                      data-confirm="{{ 'RebelNotifications_ConfirmDelete'|translate(row.title) }}" onsubmit="return confirm(this.dataset.confirm)">
+                                    <input type="hidden" name="id" value="{{ row.id }}">
                                     <input type="hidden" name="nonce" value="{{ nonce }}">
                                     <button type="submit" class="btn-link" title="{{ 'RebelNotifications_DeleteNotification'|translate }}">
                                         <span class="icon-delete"></span>
@@ -57,72 +59,14 @@
                         </tr>
                     {% else %}
                         <tr>
-                            <td colspan="9">{{ 'RebelNotifications_NoNotificationsFound'|translate }}</td>
+                            <td colspan="7">{{ 'RebelNotifications_NoNotificationsFound'|translate }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
-            <div class="form-group rebel-margin">
+            <div class="rebel-margin">
                 <h3>{{ 'RebelNotifications_CreateNewNotification'|translate }}</h3>
-                <form method="POST"
-                      action="{{ linkTo({"module": "RebelNotifications", "action": "createNotification"}) }}">
-                    <input type="hidden" name="nonce" value="{{ nonce }}">
-                    <div class="checkbox row">
-                        <label for="enabled">
-                            <input type="checkbox" id="enabled" name="enabled" value="1" checked>
-                            <span>{{ 'RebelNotifications_Enabled'|translate }}</span>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Title'|translate }}
-                            <input type="text" name="title" maxlength="255" required>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Message'|translate }}
-                            <textarea name="message" class="materialize-textarea" required></textarea>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Context'|translate }}
-                            <select name="context" id="context" class="select-dropdown dropdown-trigger">
-                                {% for context in contexts %}<option value="{{ context }}">{{ context }}</option>{% endfor %}
-                            </select>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Priority'|translate }}
-                            <select name="priority"
-                                    id="priority"
-                                    class="select-dropdown dropdown-trigger">
-                                {% for priority in priorities %}<option value="{{ priority }}">{{ priority }}</option>{% endfor %}
-                            </select>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Type'|translate }}
-                            <div class="matomo-field-select">
-                                <select name="type" id="type" class="select-dropdown dropdown-trigger">
-                                    {% for type in types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}
-                                </select>
-                            </div>
-                        </label>
-                    </div>
-                    <div class="checkbox row">
-                        <label for="raw">
-                            <input type="checkbox" id="raw" name="raw" value="1">
-                            <span>{{ 'RebelNotifications_RawHTML'|translate }}</span>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <button type="submit" class="btn">{{ 'RebelNotifications_CreateNotification'|translate }}</button>
-                    </div>
-                </form>
+                {% include '@RebelNotifications/_form.twig' with {'action': 'createNotification', 'submit': 'RebelNotifications_CreateNotification'|translate} %}
             </div>
         </div>
     </div>

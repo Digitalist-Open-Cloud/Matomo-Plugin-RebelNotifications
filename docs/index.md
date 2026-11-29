@@ -177,6 +177,11 @@ The plugin provides the following API methods:
 | `priority` | int | Priority number, 1 to 100 (higher = more important) |
 | `type` | string | persistent, transient or toast |
 | `raw` | int | 1 = allow HTML (see allowed tags below), 0 = show the message as plain text |
+| `sites` | string | IDs of websites with commas between: the users with access to one of them. Empty = all |
+| `role` | string | view, write, admin or superuser: the least role a user has. Empty = any |
+| `logins` | string | Usernames with commas between. Empty = all users |
+| `starts` | string | From when it is shown, in UTC: `2026-01-31` or `2026-01-31 08:00`. Empty = at once |
+| `ends` | string | Until when it is shown, in UTC. Empty = until it is disabled |
 
 ### Allowed HTML tags when using raw input
 

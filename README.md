@@ -21,10 +21,11 @@ Rebel is short for RebelMetrics. RebelMetrics is Matomo on super charged batteri
 
 With Rebel Notifications you can add notifications to your users, with a range of settings:
 
-- Type of notification
-- Use limited HTML (bold, italic, links, headings)
+- Who sees it: users with a role, users of some websites, or named users
+- From when until when it is shown
+- How it looks and how it is shown: stays until closed, shown once, or shown for a few seconds
+- Limited HTML (bold, italic, links, headings)
 - Priority
-- Etc.
 
 Rebel Notifications are using the built in Notifications in Matomo and adds a UI to it to create custom notifications.
 
@@ -40,6 +41,22 @@ Install the plugin as you normally install any Matomo plugin.
 
 After installation, a new menu item is visible in the admin part of Matomo - "Rebel Notifications".
 At "Manage" you can add, edit and delete notifications.
+
+"Preview" shows what is in the form as a notification at the top of the page, to you only, without saving it.
+
+### Who sees a notification
+
+Leave role, websites and users empty to show it to everybody. A user has to match all that are filled in:
+
+- **Role**: view access or more, write access or more, admin access, or super users only.
+- **Websites**: the user has that role (view access when no role is picked) on one of the websites.
+- **Users**: the usernames, with commas between.
+
+Super users see every notification that is not limited to named users.
+
+### When it is shown
+
+"From" and "Until" are in UTC. A notification is shown to a user who logs in between them, and one that stays until it is closed stays after its end for those who have it already.
 
 When you add or change a notification, nothing is changed until you logout and login. The triggering event for the notifications is `Login.authenticate.successful` - which means that nothing updates until you login.
 
@@ -60,6 +77,8 @@ When you add or change a notification, nothing is changed until you logout and l
 - `--context` - Context: warning, info, success, error (required)
 - `--priority` - Priority number, 1 to 100 (required)
 - `--type` - Type: persistent, transient, toast (required)
+
+The console creates notifications for everybody, without a start and an end. Use the page or the API for the rest.
 
 ### List notifications
 
@@ -92,9 +111,16 @@ curl -X POST "https://MATOMO.URL/index.php" \
      -d "priority=25" \
      -d "type=persistent" \
      -d "raw=0" \
+     -d "sites=1,3" \
+     -d "role=write" \
+     -d "logins=" \
+     -d "starts=2026-01-31 08:00" \
+     -d "ends=2026-02-01" \
      -d "token_auth=A_SECURE_TOKEN" \
      -d "format=JSON"
 ```
+
+`sites`, `role`, `logins`, `starts` and `ends` can be left out. `role` is `view`, `write`, `admin` or `superuser`, and the times are in UTC. When a notification is edited, the ones left out are emptied.
 
 ### Edit a notification
 
@@ -179,6 +205,11 @@ The plugin provides the following API methods:
 | `priority` | int | Priority number, 1 to 100 (higher = more important) |
 | `type` | string | persistent, transient or toast |
 | `raw` | int | 1 = allow HTML (see allowed tags below), 0 = show the message as plain text |
+| `sites` | string | IDs of websites with commas between: the users with access to one of them. Empty = all |
+| `role` | string | view, write, admin or superuser: the least role a user has. Empty = any |
+| `logins` | string | Usernames with commas between. Empty = all users |
+| `starts` | string | From when it is shown, in UTC: `2026-01-31` or `2026-01-31 08:00`. Empty = at once |
+| `ends` | string | Until when it is shown, in UTC. Empty = until it is disabled |
 
 ### Allowed HTML tags when using raw input
 

@@ -29,6 +29,8 @@ use Piwik\Notification\Manager;
 use Piwik\Plugins\RebelNotifications\API;
 use Piwik\Plugins\RebelNotifications\Controller;
 use Piwik\Plugins\RebelNotifications\RebelNotifications;
+use Piwik\Plugins\UsersManager\API as UsersApi;
+use Piwik\Plugins\UsersManager\Model as UsersModel;
 use Piwik\Tests\Framework\Fixture;
 use Piwik\Tests\Framework\Mock\FakeAccess;
 use Piwik\Tests\Framework\TestCase\IntegrationTestCase;
@@ -49,7 +51,7 @@ class ControllerTest extends IntegrationTestCase
         'raw' => '1',
     ];
 
-    private const CHANGES = ['createNotification', 'updateNotification', 'deleteNotification'];
+    private const CHANGES = ['createNotification', 'updateNotification', 'deleteNotification', 'previewNotification'];
 
     /**
      * @var int the notification that is there from the start
@@ -203,6 +205,113 @@ class ControllerTest extends IntegrationTestCase
         $shown = Manager::getAllNotificationsToDisplay();
         $this->assertSame(['RebelNotifications_' . $this->id], array_keys($shown));
         $this->assertSame('<b>ok</b>alert(2)', $shown['RebelNotifications_' . $this->id]->message);
+    }
+
+    public function testANotificationIsShownOnlyToTheUsersItIsFor()
+    {
+        Fixture::createWebsite('2025-01-01 00:00:00');
+        UsersApi::getInstance()->addUser('viewer', 'a-long-password', 'viewer@example.org');
+        UsersApi::getInstance()->addUser('writer', 'a-long-password', 'writer@example.org');
+        UsersApi::getInstance()->setUserAccess('viewer', 'view', [1]);
+        UsersApi::getInstance()->setUserAccess('writer', 'write', [2]);
+        $super = Fixture::ADMIN_USER_LOGIN;
+
+        $this->assertSame([$super, 'viewer', 'writer'], $this->shownTo([]));
+        $this->assertSame([$super, 'viewer'], $this->shownTo(['sites' => '1']));
+        $this->assertSame([$super, 'writer'], $this->shownTo(['role' => 'write']));
+        $this->assertSame([$super], $this->shownTo(['role' => 'write', 'sites' => '1']));
+        $this->assertSame([$super], $this->shownTo(['role' => 'superuser']));
+        $this->assertSame(['viewer'], $this->shownTo(['logins' => 'viewer, writer', 'sites' => '1', 'role' => 'view']));
+    }
+
+    public function testANotificationIsShownFromItsStartUntilItsEnd()
+    {
+        $this->assertSame(['viewer'], $this->shownToViewerAt(['starts' => '2020-01-01', 'ends' => '2999-01-01 08:00']));
+        $this->assertSame([], $this->shownToViewerAt(['starts' => '2999-01-01']));
+        $this->assertSame([], $this->shownToViewerAt(['ends' => '2020-01-01 08:00']));
+    }
+
+    public function testAnAudienceThatDoesNotExistIsRefused()
+    {
+        foreach ([['sites' => '99'], ['role' => 'owner'], ['logins' => 'nobody'], ['starts' => 'tomorrow'], ['starts' => '2026-02-01', 'ends' => '2026-01-01']] as $audience) {
+            $this->post('createNotification', $audience + self::FORM);
+        }
+
+        $this->assertCount(1, API::getInstance()->getAllNotifications());
+    }
+
+    public function testAFormThatIsRefusedKeepsWhatWasWritten()
+    {
+        $page = $this->post('createNotification', ['logins' => 'nobody', 'title' => 'Written with care'] + self::FORM);
+
+        $this->assertStringContainsString('There is no user named nobody', $page);
+        $this->assertStringContainsString('value="Written with care"', $page);
+    }
+
+    public function testAPreviewShowsTheNotificationWithoutSavingIt()
+    {
+        $page = $this->post('previewNotification', ['title' => 'Only a look'] + self::FORM);
+
+        // Matomo puts it in the page, as it does for the users it is for. One that stays would
+        // have to be closed by hand, so it is shown once.
+        $this->assertSame(1, preg_match('/data-role="notification"[^>]*data-type="transient"[^>]*data-context="warning"[^>]*>We are <b>closed<\/b>alert\(1\)<\/div>/', $page));
+        $this->assertStringContainsString('value="Only a look"', $page);
+        $this->assertCount(1, API::getInstance()->getAllNotifications());
+    }
+
+    public function testThePageSaysInWordsWhatANotificationIsAndWhoItIsFor()
+    {
+        $this->post('createNotification', ['sites' => ['1'], 'role' => 'admin', 'starts' => '2026-03-01T08:00'] + self::FORM);
+
+        $page = $this->call('index', 'GET', []);
+
+        $this->assertStringContainsString('Stays until the user closes it', $page);
+        $this->assertStringContainsString('<td>Low</td>', $page);
+        $this->assertStringContainsString('Admin access · websites: Piwik test · from 2026-03-01 08:00 UTC', $page);
+        $this->assertStringContainsString('Delete the notification &quot;Service window&quot;?', $page);
+    }
+
+    /**
+     * The users a notification with this audience is shown to when they log in.
+     *
+     * @param array<string, string> $audience
+     * @return string[]
+     */
+    private function shownTo(array $audience): array
+    {
+        Db::query('DELETE FROM ' . Common::prefixTable('rebel_notifications'));
+        $audience += ['sites' => '', 'role' => '', 'logins' => '', 'starts' => '', 'ends' => ''];
+        API::getInstance()->insertNotification(1, 'For some', 'bar', 'info', '25', 'persistent', 0, $audience['sites'], $audience['role'], $audience['logins'], $audience['starts'], $audience['ends']);
+
+        $key = 'RebelNotifications_' . API::getInstance()->getAllNotifications()[0]['id'];
+
+        $shown = [];
+        foreach ([Fixture::ADMIN_USER_LOGIN, 'viewer', 'writer'] as $login) {
+            if (!(new UsersModel())->userExists($login)) {
+                continue;
+            }
+            (new RebelNotifications())->getNotifications($login);
+            if (isset(Manager::getAllNotificationsToDisplay()[$key])) {
+                $shown[] = $login;
+            }
+            Manager::cancel($key);
+        }
+
+        return $shown;
+    }
+
+    /**
+     * @param array<string, string> $period
+     * @return string[]
+     */
+    private function shownToViewerAt(array $period): array
+    {
+        if (!(new UsersModel())->userExists('viewer')) {
+            UsersApi::getInstance()->addUser('viewer', 'a-long-password', 'viewer@example.org');
+            UsersApi::getInstance()->setUserAccess('viewer', 'view', [1]);
+        }
+
+        return array_values(array_diff($this->shownTo($period), [Fixture::ADMIN_USER_LOGIN]));
     }
 
     /**

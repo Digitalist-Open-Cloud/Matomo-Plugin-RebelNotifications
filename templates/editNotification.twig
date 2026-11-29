@@ -1,87 +1,16 @@
 {% extends 'admin.twig' %}
 {% block content %}
+    {% if notificationList|length >= 1 %}
+    <div id="messages" class="alert">
+       {% for line in notificationList %}
+            <p>{{ line }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
     <div class="card container-fluid">
         <div class="card-content">
-            <div class="form-group" style="margin-bottom: 2em">
-                <h2>{{ 'RebelNotifications_EditNotification'|translate }}</h2>
-                <form method="POST"
-                      action="{{ linkTo({"module": "RebelNotifications", "action": "updateNotification"}) }}">
-                    <input type="hidden" name="nonce" value="{{ nonce }}">
-                    <input type="hidden" name="id" value="{{ notification.id }}">
-                    <div class="checkbox row">
-                        <label for="enabled">
-                            <input type="checkbox"
-                                   id="enabled"
-                                   name="enabled"
-                                   value="1"
-                                   {% if notification.enabled %}checked{% endif %}>
-                            <span>{{ 'RebelNotifications_Enabled'|translate }}</span>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Title'|translate }}
-                            <input type="text" name="title" value="{{ notification.title }}" maxlength="255" required>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Message'|translate }}
-                            <textarea name="message" class="materialize-textarea" required>{{ notification.message }}</textarea>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Context'|translate }}
-                            <select name="context">
-                                {% for context in contexts %}
-                                    <option value="{{ context }}"
-                                            {% if notification.context == context %}selected{% endif %}>
-                                        {{ context }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Priority'|translate }}
-                            <select name="priority">
-                                {% for priority in priorities %}
-                                    <option value="{{ priority }}"
-                                            {% if notification.priority == priority %}selected{% endif %}>
-                                        {{ priority }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <label>
-                            {{ 'RebelNotifications_Type'|translate }}
-                            <select name="type">
-                                {% for type in types %}
-                                    <option value="{{ type }}"
-                                            {% if notification.type == type %}selected{% endif %}>{{ type }}</option>
-                                {% endfor %}
-                            </select>
-                        </label>
-                    </div>
-                    <div class="checkbox row">
-                        <label for="raw">
-                            <input type="checkbox"
-                                   id="raw"
-                                   name="raw"
-                                   value="1"
-                                   {% if notification.raw %}checked{% endif %}>
-                            <span>{{ 'RebelNotifications_RawHTML'|translate }}</span>
-                        </label>
-                    </div>
-                    <button type="submit" class="btn">{{ 'RebelNotifications_SaveChanges'|translate }}</button>
-                    <a href="{{ linkTo({"module": "RebelNotifications", "action": "index"}) }}"
-                       class="btn">{{ 'RebelNotifications_Cancel'|translate }}</a>
-                </form>
-            </div>
+            <h2>{{ 'RebelNotifications_EditNotification'|translate }}</h2>
+            {% include '@RebelNotifications/_form.twig' with {'action': 'updateNotification', 'submit': 'RebelNotifications_SaveChanges'|translate} %}
         </div>
     </div>
 {% endblock %}

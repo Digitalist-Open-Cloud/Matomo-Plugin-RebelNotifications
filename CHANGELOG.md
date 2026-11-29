@@ -11,6 +11,10 @@
 
 ### Added
 
+- Who sees a notification: users with a role, users of picked websites, named users. Existing notifications stay for everybody.
+- A start and an end for a notification, in UTC.
+- "Preview" shows what is in the form as a notification, without saving it.
+- Deleting asks first.
 - The API checks title, message, context, priority and type.
 - Changes are announced with events, which RebelAuditLog logs.
 - The table is removed when the plugin is uninstalled.
@@ -18,6 +22,8 @@
 
 ### Changed
 
+- The choices of the form are written in words instead of the stored values, and the list shows each notification as it looks.
+- A form that is refused keeps what was written.
 - The menu item is shown to super users only.
 - All texts of the pages are translated (English, Swedish, French).
 
