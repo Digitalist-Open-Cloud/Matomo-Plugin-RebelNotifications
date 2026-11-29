@@ -29,6 +29,7 @@ use Piwik\Notification\Manager;
 use Piwik\Plugins\RebelNotifications\API;
 use Piwik\Plugins\RebelNotifications\Controller;
 use Piwik\Plugins\RebelNotifications\RebelNotifications;
+use Piwik\Plugins\RebelNotifications\SystemSettings;
 use Piwik\Plugins\UsersManager\API as UsersApi;
 use Piwik\Plugins\UsersManager\Model as UsersModel;
 use Piwik\Tests\Framework\Fixture;
@@ -205,6 +206,42 @@ class ControllerTest extends IntegrationTestCase
         $shown = Manager::getAllNotificationsToDisplay();
         $this->assertSame(['RebelNotifications_' . $this->id], array_keys($shown));
         $this->assertSame('<b>ok</b>alert(2)', $shown['RebelNotifications_' . $this->id]->message);
+    }
+
+    public function testAPageThatIsOpenedShowsWhatIsNewAndTakesAwayWhatIsOverWhenTheSettingAsksForIt()
+    {
+        $plugin = new RebelNotifications();
+        $module = 'CoreHome';
+        $first = 'RebelNotifications_' . $this->id;
+        $plugin->getNotifications(Fixture::ADMIN_USER_LOGIN);
+        API::getInstance()->insertNotification(1, 'Added later', 'bar', 'info', '25', 'persistent', 0);
+        $second = 'RebelNotifications_' . API::getInstance()->getAllNotifications()[1]['id'];
+
+        $plugin->onPageLoad($module);
+        $this->assertSame([$first], array_keys(Manager::getAllNotificationsToDisplay()));
+
+        $settings = new SystemSettings();
+        $settings->onPageLoad->setValue(true);
+        $settings->save();
+        $api = 'API';
+        $plugin->onPageLoad($api);
+        $this->assertSame([$first], array_keys(Manager::getAllNotificationsToDisplay()));
+
+        $plugin->onPageLoad($module);
+        $this->assertSame([$first, $second], array_keys(Manager::getAllNotificationsToDisplay()));
+
+        // One the user closed stays closed, until it is changed.
+        Manager::cancel($second);
+        $plugin->onPageLoad($module);
+        $this->assertSame([$first], array_keys(Manager::getAllNotificationsToDisplay()));
+        API::getInstance()->updateNotification((int) substr($second, 19), 1, 'Changed', 'bar', 'info', '25', 'persistent', 0);
+        $plugin->onPageLoad($module);
+        $this->assertSame('Changed', Manager::getAllNotificationsToDisplay()[$second]->title);
+
+        // One that is over is taken away.
+        API::getInstance()->updateNotification($this->id, 1, 'Over', 'bar', 'info', '25', 'persistent', 0, '', '', '', '', '2020-01-01');
+        $plugin->onPageLoad($module);
+        $this->assertSame([$second], array_keys(Manager::getAllNotificationsToDisplay()));
     }
 
     public function testANotificationIsShownOnlyToTheUsersItIsFor()

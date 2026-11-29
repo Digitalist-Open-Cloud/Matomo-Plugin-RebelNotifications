@@ -11,6 +11,7 @@
 
 ### Added
 
+- A setting to check for notifications when a page is opened: users see new and changed ones without logging in again, and ones that are over are taken away.
 - Who sees a notification: users with a role, users of picked websites, named users. Existing notifications stay for everybody.
 - A start and an end for a notification, in UTC.
 - "Preview" shows what is in the form as a notification, without saving it.

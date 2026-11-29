@@ -26,33 +26,107 @@ use Piwik\Db;
 use Piwik\DbHelper;
 use Piwik\Notification;
 use Piwik\Piwik;
+use Piwik\Session;
+use Piwik\Session\SessionNamespace;
 
 class RebelNotifications extends \Piwik\Plugin
 {
     private const TABLE = 'rebel_notifications';
 
+    /**
+     * @var array<string, string> what is remembered when there is no session to keep it in
+     */
+    private static $shown = [];
+
     public function registerEvents()
     {
         return [
             'Login.authenticate.successful' => 'getNotifications',
+            'Request.dispatch' => 'onPageLoad',
             'AssetManager.getStylesheetFiles' => 'getStylesheetFiles',
             'Db.getTablesInstalled' => 'getTablesInstalled',
         ];
     }
 
     /**
-     * Shows the user who logs in the enabled notifications that are for them now.
+     * Shows the user who logs in the enabled notifications that are for them now, also those
+     * they closed before.
      *
      * @param string $login
      */
     public function getNotifications($login = '')
     {
-        $login = (string) ($login ?: Piwik::getCurrentUserLogin());
-        $rows = Db::fetchAll('SELECT * FROM `' . Common::prefixTable(self::TABLE) . '` WHERE `enabled` = 1');
-        foreach ($rows as $row) {
-            if (Audience::includes($row, $login)) {
-                Notification\Manager::notify('RebelNotifications_' . $row['id'], self::notification($row));
+        $this->remember([]);
+        $this->show((string) ($login ?: Piwik::getCurrentUserLogin()));
+    }
+
+    /**
+     * When the setting asks for it, a page that is opened shows what is new and takes away what
+     * is over. The parts a page fetches afterwards are left alone.
+     *
+     * @param string $module
+     */
+    public function onPageLoad(&$module)
+    {
+        if ($module === 'API' || Common::isXmlHttpRequest() || Piwik::isUserIsAnonymous()) {
+            return;
+        }
+        if ((new SystemSettings())->onPageLoad->getValue()) {
+            $this->show((string) Piwik::getCurrentUserLogin());
+        }
+    }
+
+    /**
+     * Shows the notifications that are for the user now and were not shown as they are since
+     * the login, and takes away those that are not for the user any more. One the user closed
+     * stays closed until it is changed.
+     */
+    private function show(string $login): void
+    {
+        $shown = $this->remembered();
+        $before = $shown;
+        $current = [];
+
+        foreach (Db::fetchAll('SELECT * FROM `' . Common::prefixTable(self::TABLE) . '` WHERE `enabled` = 1') as $row) {
+            if (!Audience::includes($row, $login)) {
+                continue;
             }
+            $id = (string) $row['id'];
+            $current[$id] = md5((string) json_encode($row));
+            if (($shown[$id] ?? '') !== $current[$id]) {
+                Notification\Manager::notify('RebelNotifications_' . $id, self::notification($row));
+            }
+        }
+        foreach (array_diff_key($shown, $current) as $id => $unused) {
+            Notification\Manager::cancel('RebelNotifications_' . $id);
+        }
+
+        if ($current !== $before) {
+            $this->remember($current);
+        }
+    }
+
+    /**
+     * @return array<string, string> the notifications shown since the login, by ID: what they were then
+     */
+    private function remembered(): array
+    {
+        if (!Session::isWritable() || !Session::isReadable()) {
+            return self::$shown;
+        }
+
+        return (new SessionNamespace('RebelNotifications'))->shown ?? [];
+    }
+
+    /**
+     * @param array<string, string> $shown
+     */
+    private function remember(array $shown): void
+    {
+        self::$shown = $shown;
+        if (Session::isWritable() && Session::isReadable()) {
+            $session = new SessionNamespace('RebelNotifications');
+            $session->shown = $shown;
         }
     }
 
