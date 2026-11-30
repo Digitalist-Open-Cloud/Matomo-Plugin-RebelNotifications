@@ -56,9 +56,11 @@ Super users see every notification that is not limited to named users.
 
 ### When it is shown
 
-"From" and "Until" are in UTC. A notification is shown to a user who logs in between them, and one that stays until it is closed stays after its end for those who have it already.
+"From" and "Until" are in UTC. A notification is shown to a user who logs in between them. With the setting to check when a page is opened it appears on the first page opened after its start, and is taken away on the first page opened after its end. Without it, one that stays until it is closed stays after its end for those who have it already.
 
-When you add or change a notification, nothing is changed until you logout and login. The triggering event for the notifications is `Login.authenticate.successful` - which means that nothing updates until you login.
+By default notifications are looked for when a user logs in, so a user who is logged in sees a new one after the next login.
+
+With the setting "Check for notifications when a page is opened" (Administration, General settings, RebelNotifications), a user sees a new or changed notification on the next page they open, and one that is over, disabled or deleted is taken away. A notification the user closed stays closed until it is changed or the user logs in again.
 
 ## Using Rebel Notifications with the console
 
