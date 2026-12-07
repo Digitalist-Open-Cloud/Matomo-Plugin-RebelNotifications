@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.2.1] - 2026-12-07
+
+### Changed
+
+- "Check for notifications when a page is opened" is on unless it was turned off, so a new or changed notification shows on the next page a user opens. An installation where the setting was never saved gets the new behaviour.
+
 ## [5.2.0] - 2026-11-30
 
 ### Security

@@ -39,7 +39,7 @@ Install the plugin as you normally install any Matomo plugin.
 After installation, a new menu item is visible in the admin part of Matomo - "Rebel Notifications".
 At "Manage" you can add, edit and delete notifications.
 
-When you add or change a notification, nothing is changed until you logout and login. The triggering event for the notifications is `Login.authenticate.successful` - which means that nothing updates until you login.
+A user sees a new or changed notification on the next page they open. With the setting "Check for notifications when a page is opened" turned off, they see it after the next login.
 
 ## Using Rebel Notifications with the console
 

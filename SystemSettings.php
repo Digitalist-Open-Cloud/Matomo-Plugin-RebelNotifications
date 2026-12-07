@@ -32,7 +32,7 @@ class SystemSettings extends \Piwik\Settings\Plugin\SystemSettings
 
     protected function init()
     {
-        $this->onPageLoad = $this->makeSetting('on_page_load', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
+        $this->onPageLoad = $this->makeSetting('on_page_load', true, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
             $field->title = Piwik::translate('RebelNotifications_SettingOnPageLoad');
             $field->uiControl = FieldConfig::UI_CONTROL_CHECKBOX;
             $field->description = Piwik::translate('RebelNotifications_SettingOnPageLoadHelp');

@@ -208,7 +208,7 @@ class ControllerTest extends IntegrationTestCase
         $this->assertSame('<b>ok</b>alert(2)', $shown['RebelNotifications_' . $this->id]->message);
     }
 
-    public function testAPageThatIsOpenedShowsWhatIsNewAndTakesAwayWhatIsOverWhenTheSettingAsksForIt()
+    public function testAPageThatIsOpenedShowsWhatIsNewAndTakesAwayWhatIsOverUnlessTheSettingIsOff()
     {
         $plugin = new RebelNotifications();
         $module = 'CoreHome';
@@ -217,10 +217,12 @@ class ControllerTest extends IntegrationTestCase
         API::getInstance()->insertNotification(1, 'Added later', 'bar', 'info', '25', 'persistent', 0);
         $second = 'RebelNotifications_' . API::getInstance()->getAllNotifications()[1]['id'];
 
+        $settings = new SystemSettings();
+        $settings->onPageLoad->setValue(false);
+        $settings->save();
         $plugin->onPageLoad($module);
         $this->assertSame([$first], array_keys(Manager::getAllNotificationsToDisplay()));
 
-        $settings = new SystemSettings();
         $settings->onPageLoad->setValue(true);
         $settings->save();
         $api = 'API';
