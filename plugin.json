@@ -1,10 +1,11 @@
 {
     "name": "RebelNotifications",
     "description": "Show Notifications to your users.",
-    "version": "5.2.1",
+    "version": "6.0.0",
     "theme": false,
     "require": {
-        "matomo": ">=5.0.0-stable,<6.0.0-b1"
+        "php": ">=8.1.0",
+        "matomo": ">=6.0.0-b1,<7.0.0-b1"
     },
     "authors": [
         {

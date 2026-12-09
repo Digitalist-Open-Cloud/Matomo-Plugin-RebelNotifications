@@ -1,6 +1,6 @@
 # Matomo Rebel Notifications Plugin
 
-- **Requires**: Matomo >= 5.0.0
+- **Requires**: Matomo >= 6.0.0
 - **License**: GPL v3+
 
 With an API-first approach with Rebel Notifications you could easily automate notifications in your Matomo-instances. You could also display many notifications at once, use HTML with notifications, etc.
