@@ -1,0 +1,47 @@
+publiccodeYmlVersion: "0"
+
+name: "Rebel Notifications"
+url: "https://github.com/Digitalist-Open-Cloud/Matomo-Plugin-RebelNotifications"
+platforms:
+  - web
+categories:
+  - communications
+  - it-management
+developmentStatus: stable
+softwareType: addon
+
+organisation:
+  uri: "https://digitalist.cloud"
+  name: Digitalist Open Cloud
+
+description:
+  en:
+    shortDescription: "Show notifications to the users of Matomo, by role, website or user, from the administration or through the API."
+    longDescription: |
+      Rebel Notifications is a plugin for Matomo for telling its users something: planned
+      maintenance, a new feature, a reminder. You choose who sees a notification, from when
+      until when it is shown, how it looks and whether it stays until closed. It uses the
+      notifications built into Matomo, and everything can be done through the API, so
+      notifications can be automated across instances.
+    features:
+      - "Notifications for a role, for the users of a website or for named users"
+      - "A start and an end time"
+      - "Stays until closed, shown once or shown for a few seconds"
+      - "Limited HTML in the message"
+      - "Everything is available through the API"
+
+legal:
+  license: GPL-3.0-or-later
+
+maintenance:
+  type: internal
+  contacts:
+    - name: Digitalist Open Cloud
+      email: cloud@digitalist.com
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - en
+    - fr
+    - sv
