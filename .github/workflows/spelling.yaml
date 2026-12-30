@@ -10,4 +10,4 @@ jobs:
       - uses: actions/checkout@v7
       # The French and Swedish dictionaries that cspell.json imports.
       - run: npm ci --no-audit --no-fund
-      - uses: streetsidesoftware/cspell-action@v9
+      - uses: streetsidesoftware/cspell-action@v10
